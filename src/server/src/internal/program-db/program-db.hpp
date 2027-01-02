@@ -9,6 +9,7 @@ public:
   using PathList = std::vector<std::filesystem::path>;
 
   static std::optional<std::filesystem::path> programPath(std::string_view name);
+  static std::vector<std::string> parseCommandLine(std::string_view commandLine);
 
   void scanSync();
   void backgroundScan();

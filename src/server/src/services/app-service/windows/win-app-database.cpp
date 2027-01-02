@@ -353,6 +353,14 @@ std::wstring joinArgs(const std::vector<QString> &args) {
   return out;
 }
 
+// cmd splits the program at delimiters unless it is inside real quotes, so these can't be escaped like the
+// arguments. Names without delimiters stay unquoted: quoting breaks builtins and %~dp0 in batch files.
+std::wstring cmdProgram(const QString &program) {
+  const std::wstring w = program.toStdWString();
+  const bool needsQuotes = w.find_first_of(L" \t,;=") != std::wstring::npos && !w.contains(L'"');
+  return needsQuotes ? L'"' + w + L'"' : cmdEscape(quoteArg(program));
+}
+
 enum class AssocKind { Protocol, Extension, Directory };
 struct Assoc {
   AssocKind kind;
@@ -987,9 +995,11 @@ bool WindowsAppDatabase::launchTerminalCommand(const std::vector<QString> &cmdli
 
   std::wstring inner;
   if (opts.title) inner += L"title " + cmdEscape(opts.title->toStdWString()) + L" & ";
-  inner += cmdEscape(joinArgs(cmdline));
+  inner += cmdProgram(cmdline.front());
+  if (cmdline.size() > 1) inner += L' ' + cmdEscape(joinArgs({cmdline.begin() + 1, cmdline.end()}));
 
-  const std::wstring params = (opts.hold ? L"/k " : L"/c ") + inner;
+  // with /s, cmd strips exactly the outer quotes and leaves the ones around the program alone
+  const std::wstring params = (opts.hold ? L"/s /k \"" : L"/s /c \"") + inner + L'"';
   const std::wstring workdir = opts.workingDirectory ? opts.workingDirectory->toStdWString() : std::wstring();
 
   ScopedCom com;

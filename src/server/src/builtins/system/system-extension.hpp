@@ -19,7 +19,6 @@
 #include <QtConcurrent/QtConcurrent>
 
 #ifndef Q_OS_WIN
-#include "xdgpp/desktop-entry/exec.hpp"
 #include "builtins/system/set-default-browser-view-host.hpp"
 #include "builtins/system/set-default-terminal-view-host.hpp"
 #endif
@@ -53,17 +52,7 @@ class SystemRunCommand : public TypedCallbackCommand<SystemRunPreferences> {
       return;
     }
 
-    auto command = args.front().second;
-#ifdef Q_OS_WIN
-    std::vector<std::string> parsedArgs;
-    {
-      std::istringstream iss(command.toStdString());
-      for (std::string tok; iss >> tok;)
-        parsedArgs.emplace_back(std::move(tok));
-    }
-#else
-    auto parsedArgs = xdgpp::ExecParser("").parse(command.toStdString());
-#endif
+    auto parsedArgs = ProgramDb::parseCommandLine(args.front().second.toStdString());
 
     if (parsedArgs.empty() || !ProgramDb::programPath(parsedArgs.front())) {
       toast->failure(tr("Not a valid executable"));

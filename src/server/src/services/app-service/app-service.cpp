@@ -11,6 +11,7 @@
 #include "services/app-service/xdg/xdg-app-database.hpp"
 #endif
 #include "internal/db/omni-database.hpp"
+#include "program-db/program-db.hpp"
 #include <QProcess>
 #include <filesystem>
 #include <qcontainerfwd.h>
@@ -54,7 +55,13 @@ bool AppService::launchRaw(const std::vector<QString> &args) {
   QProcess process;
   const QString &prog = args.at(0);
 
+#ifdef Q_OS_WIN
+  // CreateProcess only appends .exe, so npm.cmd and the like have to be resolved first.
+  const auto resolved = ProgramDb::programPath(prog.toStdString());
+  process.setProgram(resolved ? QString::fromStdWString(resolved->wstring()) : prog);
+#else
   process.setProgram(prog);
+#endif
   process.setArguments(args | std::views::drop(1) | std::ranges::to<QStringList>());
   process.setStandardOutputFile(QProcess::nullDevice());
   process.setStandardErrorFile(QProcess::nullDevice());
